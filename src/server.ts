@@ -8,7 +8,7 @@ async function main(): Promise<void> {
   await runMigrations(pool);
 
   const app = buildApp();
-  await app.listen({ port: env.PORT, host: '0.0.0.0' });
+  await app.listen({ port: env.PORT, host: env.HOST });
 
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info(`Received ${signal}, shutting down`);
