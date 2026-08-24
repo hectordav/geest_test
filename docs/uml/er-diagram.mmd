@@ -2,6 +2,7 @@ erDiagram
     USERS ||--o{ TASK_ASSIGNMENTS : "es asignado en"
     TASKS ||--o{ TASK_ASSIGNMENTS : "tiene"
     TASKS ||--o{ NOTIFICATION_ATTEMPTS : "genera"
+    TASKS ||--o| NOTIFICATION_OUTBOX : "encola al archivarse"
 
     USERS {
         bigint      id           PK "IDENTITY"
@@ -54,4 +55,20 @@ erDiagram
         timestamptz created_at       "NOT NULL"
         timestamptz completed_at     "NULL"
         timestamptz expires_at       "NOT NULL, default now()+24h"
+    }
+
+    NOTIFICATION_OUTBOX {
+        bigint        id               PK "IDENTITY"
+        bigint        task_id          FK "NOT NULL, UNIQUE(task_id) - un solo trabajo por tarea"
+        jsonb         payload          "NOT NULL, congelado al encolar"
+        text          target_url       "NOT NULL, NOTIFY_URL vigente al encolar"
+        outbox_status status           "ENUM(pending, delivered, failed), default pending"
+        smallint      attempts         "NOT NULL, default 0"
+        smallint      max_attempts     "NOT NULL, default 3"
+        timestamptz   next_attempt_at  "NOT NULL, también usado como lease de reclamo"
+        timestamptz   locked_at        "NULL - visibilidad operativa del worker"
+        varchar64     locked_by        "NULL - instancia/hostname"
+        text          last_error       "NULL"
+        timestamptz   created_at       "NOT NULL"
+        timestamptz   completed_at     "NULL hasta 'delivered' o 'failed'"
     }

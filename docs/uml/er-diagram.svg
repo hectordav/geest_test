@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 790" width="1240" height="790" font-family="Inter,Helvetica,Arial,sans-serif">
-<rect width="1240" height="790" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1650 790" width="1650" height="790" font-family="Inter,Helvetica,Arial,sans-serif">
+<rect width="1650" height="790" fill="#ffffff"/>
 <text x="40" y="42" font-size="20" font-weight="700" fill="#0f172a">Reto GEEST — Modelo de datos (PostgreSQL)</text>
-<text x="40" y="63" font-size="12" fill="#475569">NN = NOT NULL · task_status = ENUM('open','archived') · Crow’s foot: || = uno, &#8250;&#8249; = muchos</text>
+<text x="40" y="63" font-size="12" fill="#475569">NN = NOT NULL · task_status = ENUM('open','archived') · Crow's foot: || = uno, &#8250;&#8249; = muchos</text>
 <path d="M400,210 H420 V411 H428" stroke="#475569" stroke-width="1.6" fill="none"/>
 <line x1="416" y1="202" x2="416" y2="218" stroke="#475569" stroke-width="2"/>
 <path d="M428,411 L439,403 M428,411 L439,411 M428,411 L439,419" stroke="#475569" stroke-width="1.6" fill="none"/>
@@ -11,6 +11,11 @@
 <path d="M960,271 V456" stroke="#475569" stroke-width="1.6" fill="none"/>
 <line x1="952" y1="287" x2="968" y2="287" stroke="#475569" stroke-width="2"/>
 <path d="M960,468 L952,457 M960,468 L960,457 M960,468 L968,457" stroke="#475569" stroke-width="1.6" fill="none"/>
+<!-- conector tasks -> notification_outbox -->
+<path d="M1200,180 H1248" stroke="#475569" stroke-width="1.6" fill="none"/>
+<line x1="1216" y1="172" x2="1216" y2="188" stroke="#475569" stroke-width="2"/>
+<path d="M1248,180 L1259,172 M1248,180 L1259,180 M1248,180 L1259,188" stroke="#475569" stroke-width="1.6" fill="none"/>
+<rect x="1199" y="171.5" width="62" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="1230" y="183.5" text-anchor="middle" font-size="10.5" fill="#475569">1 : 0..1</text>
 <rect x="40" y="90" width="360" height="160" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
 <path d="M40,124 v-27 a7,7 0 0 1 7,-7 h346 a7,7 0 0 1 7,7 v27 z" fill="#1f2937"/>
 <text x="50" y="112" font-family="Inter,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#ffffff">users</text>
@@ -18,21 +23,17 @@
 <text x="76" y="138.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">id</text>
 <text x="390" y="138.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT IDENTITY</text>
 <rect x="41" y="145" width="358" height="21" fill="#f8fafc"/>
-<text x="50" y="159.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="76" y="159.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">name</text>
 <text x="390" y="159.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">VARCHAR(120) NN</text>
-<text x="50" y="180.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="76" y="180.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">last_name</text>
 <text x="390" y="180.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">VARCHAR(120) NN</text>
 <rect x="41" y="187" width="358" height="21" fill="#f8fafc"/>
 <text x="50" y="201.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#7c3aed">UK</text>
 <text x="76" y="201.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">email</text>
 <text x="390" y="201.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">CITEXT NN</text>
-<text x="50" y="222.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="76" y="222.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">created_at</text>
 <text x="390" y="222.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
 <rect x="41" y="229" width="358" height="21" fill="#f8fafc"/>
-<text x="50" y="243.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="76" y="243.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">updated_at</text>
 <text x="390" y="243.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
 <rect x="840" y="90" width="360" height="181" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
@@ -42,24 +43,18 @@
 <text x="876" y="138.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">id</text>
 <text x="1190" y="138.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT IDENTITY</text>
 <rect x="841" y="145" width="358" height="21" fill="#f8fafc"/>
-<text x="850" y="159.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="876" y="159.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">title</text>
 <text x="1190" y="159.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">VARCHAR(200) NN</text>
-<text x="850" y="180.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="876" y="180.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">description</text>
 <text x="1190" y="180.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TEXT NULL</text>
 <rect x="841" y="187" width="358" height="21" fill="#f8fafc"/>
-<text x="850" y="201.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="876" y="201.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">status</text>
 <text x="1190" y="201.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">task_status NN</text>
-<text x="850" y="222.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="876" y="222.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">archived_at</text>
 <text x="1190" y="222.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NULL</text>
 <rect x="841" y="229" width="358" height="21" fill="#f8fafc"/>
-<text x="850" y="243.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="876" y="243.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">created_at</text>
 <text x="1190" y="243.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
-<text x="850" y="264.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="876" y="264.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">updated_at</text>
 <text x="1190" y="264.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
 <rect x="440" y="330" width="360" height="160" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
@@ -77,14 +72,11 @@
 <text x="476" y="420.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">user_id</text>
 <text x="790" y="420.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT NN</text>
 <rect x="441" y="427" width="358" height="21" fill="#f8fafc"/>
-<text x="450" y="441.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="476" y="441.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">is_completed</text>
 <text x="790" y="441.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BOOLEAN NN</text>
-<text x="450" y="462.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="476" y="462.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">completed_at</text>
 <text x="790" y="462.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NULL</text>
 <rect x="441" y="469" width="358" height="21" fill="#f8fafc"/>
-<text x="450" y="483.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="476" y="483.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">assigned_at</text>
 <text x="790" y="483.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
 <rect x="800" y="470" width="400" height="223" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
@@ -98,28 +90,21 @@
 <text x="810" y="539.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#1d4ed8">FK</text>
 <text x="836" y="539.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">task_id</text>
 <text x="1190" y="539.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT NN</text>
-<text x="810" y="560.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="836" y="560.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">attempt_number</text>
 <text x="1190" y="560.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">SMALLINT NN</text>
 <rect x="801" y="567" width="398" height="21" fill="#f8fafc"/>
-<text x="810" y="581.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="836" y="581.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">http_status</text>
 <text x="1190" y="581.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">SMALLINT NULL</text>
-<text x="810" y="602.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="836" y="602.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">succeeded</text>
 <text x="1190" y="602.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BOOLEAN NN</text>
 <rect x="801" y="609" width="398" height="21" fill="#f8fafc"/>
-<text x="810" y="623.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="836" y="623.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">error_message</text>
 <text x="1190" y="623.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TEXT NULL</text>
-<text x="810" y="644.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="836" y="644.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">duration_ms</text>
 <text x="1190" y="644.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">INTEGER NULL</text>
 <rect x="801" y="651" width="398" height="21" fill="#f8fafc"/>
-<text x="810" y="665.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="836" y="665.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">request_body</text>
 <text x="1190" y="665.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">JSONB NN</text>
-<text x="810" y="686.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="836" y="686.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">attempted_at</text>
 <text x="1190" y="686.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
 <rect x="40" y="470" width="400" height="244" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
@@ -137,30 +122,61 @@
 <text x="76" y="560.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">endpoint</text>
 <text x="430" y="560.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">VARCHAR(255) NN</text>
 <rect x="41" y="567" width="398" height="21" fill="#f8fafc"/>
-<text x="50" y="581.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="76" y="581.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">request_hash</text>
 <text x="430" y="581.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">CHAR(64) NN</text>
-<text x="50" y="602.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="76" y="602.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">state</text>
 <text x="430" y="602.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">VARCHAR(16) NN</text>
 <rect x="41" y="609" width="398" height="21" fill="#f8fafc"/>
-<text x="50" y="623.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="76" y="623.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">response_status</text>
 <text x="430" y="623.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">SMALLINT NULL</text>
-<text x="50" y="644.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="76" y="644.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">response_body</text>
 <text x="430" y="644.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">JSONB NULL</text>
 <rect x="41" y="651" width="398" height="21" fill="#f8fafc"/>
-<text x="50" y="665.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="76" y="665.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">created_at</text>
 <text x="430" y="665.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
-<text x="50" y="686.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
-<text x="76" y="686.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">completed_at</text>
-<text x="430" y="686.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NULL</text>
 <rect x="41" y="693" width="398" height="21" fill="#f8fafc"/>
-<text x="50" y="707.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b"></text>
 <text x="76" y="707.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">expires_at</text>
 <text x="430" y="707.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
+<rect x="1260" y="90" width="360" height="307" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M1260,124 v-27 a7,7 0 0 1 7,-7 h346 a7,7 0 0 1 7,7 v27 z" fill="#1f2937"/>
+<text x="1270" y="112" font-family="Inter,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#ffffff">notification_outbox</text>
+<text x="1270" y="412" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#7c3aed">UNIQUE (task_id)</text>
+<text x="1270" y="138.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#b45309">PK</text>
+<text x="1296" y="138.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">id</text>
+<text x="1610" y="138.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT IDENTITY</text>
+<rect x="1261" y="145" width="358" height="21" fill="#f8fafc"/>
+<text x="1270" y="159.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="1296" y="159.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">task_id</text>
+<text x="1610" y="159.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT NN</text>
+<text x="1296" y="180.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">payload</text>
+<text x="1610" y="180.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">JSONB NN</text>
+<rect x="1261" y="187" width="358" height="21" fill="#f8fafc"/>
+<text x="1296" y="201.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">target_url</text>
+<text x="1610" y="201.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TEXT NN</text>
+<text x="1296" y="222.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">status</text>
+<text x="1610" y="222.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">outbox_status NN</text>
+<rect x="1261" y="229" width="358" height="21" fill="#f8fafc"/>
+<text x="1296" y="243.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">attempts</text>
+<text x="1610" y="243.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">SMALLINT NN</text>
+<text x="1296" y="264.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">max_attempts</text>
+<text x="1610" y="264.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">SMALLINT NN</text>
+<rect x="1261" y="271" width="358" height="21" fill="#f8fafc"/>
+<text x="1296" y="285.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">next_attempt_at</text>
+<text x="1610" y="285.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
+<text x="1296" y="306.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">locked_at</text>
+<text x="1610" y="306.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NULL</text>
+<rect x="1261" y="313" width="358" height="21" fill="#f8fafc"/>
+<text x="1296" y="327.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">locked_by</text>
+<text x="1610" y="327.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">VARCHAR(64) NULL</text>
+<text x="1296" y="348.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">last_error</text>
+<text x="1610" y="348.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TEXT NULL</text>
+<rect x="1261" y="355" width="358" height="21" fill="#f8fafc"/>
+<text x="1296" y="369.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">created_at</text>
+<text x="1610" y="369.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
+<text x="1296" y="390.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">completed_at</text>
+<text x="1610" y="390.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NULL</text>
+<text x="1270" y="432" font-size="11.5" fill="#475569">Se archiva una tarea ⇒ se encola un solo trabajo</text>
+<text x="1270" y="450" font-size="11.5" fill="#475569">de notificación, en la misma transacción que archiva.</text>
 <rect x="397.0" y="288" width="46.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="420" y="300" text-anchor="middle" font-size="10.5" fill="#475569">1 : N</text>
 <rect x="797.0" y="288" width="46.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="820" y="300" text-anchor="middle" font-size="10.5" fill="#475569">1 : N</text>
 <rect x="992.0" y="362.5" width="46.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="1015" y="374.5" text-anchor="middle" font-size="10.5" fill="#475569">1 : N</text>
