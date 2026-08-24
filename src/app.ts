@@ -2,6 +2,7 @@ import Fastify, { FastifyInstance } from 'fastify';
 import { env } from './config/env';
 import { pool } from './db/pool';
 import { registerDocs } from './docs';
+import { registerExplain } from './explain';
 import { registerErrorHandler } from './http/errors';
 import { idempotencyOnSend } from './http/idempotency';
 import { startOutboxWorker, stopOutboxWorker } from './modules/notifications/outbox';
@@ -14,6 +15,7 @@ export function buildApp(): FastifyInstance {
   registerErrorHandler(app);
   app.addHook('onSend', idempotencyOnSend);
   app.register(registerDocs);
+  app.register(registerExplain);
 
   startOutboxWorker();
   app.addHook('onClose', async () => stopOutboxWorker());

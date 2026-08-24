@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Resumen técnico de entrega del proyecto GEEST: qué se construyó, modelo de datos, concurrencia y despliegue.">
+<title>GEEST</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --ink: #10182b;
+    --ink-soft: #2b3550;
+    --paper: #f4f5f7;
+    --card: #ffffff;
+    --card-sunken: #f8f9fb;
+    --line: #dde1e7;
+    --line-strong: #c3c9d3;
+    --muted: #5b6472;
+    --muted-2: #838d9c;
+
+    --accent-a: #0369a1;   /* transacción A / técnico primario */
+    --accent-a-soft: #e6f2fa;
+    --accent-b: #b91c1c;   /* transacción B / crítico */
+    --accent-b-soft: #fbeaea;
+    --accent-ok: #047857;  /* entrega efectiva */
+    --accent-ok-soft: #e5f4ee;
+    --accent-warn: #b45309;
+    --accent-warn-soft: #fdf3e3;
+
+    --font-display: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --font-body: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+
+    --diagram-paper: #ffffff;
+    --diagram-ink: #0f172a;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #eef1f6;
+      --ink-soft: #c2cadb;
+      --paper: #0b1120;
+      --card: #101828;
+      --card-sunken: #0d1420;
+      --line: #232d42;
+      --line-strong: #34405c;
+      --muted: #97a1b5;
+      --muted-2: #6e7890;
+
+      --accent-a: #4fb3f2;
+      --accent-a-soft: #142a3c;
+      --accent-b: #f0716a;
+      --accent-b-soft: #3a1c1c;
+      --accent-ok: #3ecf95;
+      --accent-ok-soft: #123328;
+      --accent-warn: #f0b34f;
+      --accent-warn-soft: #3a2a10;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ink: #eef1f6;
+    --ink-soft: #c2cadb;
+    --paper: #0b1120;
+    --card: #101828;
+    --card-sunken: #0d1420;
+    --line: #232d42;
+    --line-strong: #34405c;
+    --muted: #97a1b5;
+    --muted-2: #6e7890;
+
+    --accent-a: #4fb3f2;
+    --accent-a-soft: #142a3c;
+    --accent-b: #f0716a;
+    --accent-b-soft: #3a1c1c;
+    --accent-ok: #3ecf95;
+    --accent-ok-soft: #123328;
+    --accent-warn: #f0b34f;
+    --accent-warn-soft: #3a2a10;
+  }
+
+  * { box-sizing: border-box; }
+  ::selection { background: var(--accent-a-soft); color: var(--ink); }
+
+  body {
+    margin: 0;
+    background:
+      linear-gradient(var(--paper), var(--paper)),
+      repeating-linear-gradient(0deg, transparent, transparent 31px, var(--line) 31px, var(--line) 32px),
+      repeating-linear-gradient(90deg, transparent, transparent 31px, var(--line) 31px, var(--line) 32px);
+    background-blend-mode: normal;
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: var(--paper);
+    opacity: .96;
+    z-index: -1;
+  }
+
+  a { color: var(--accent-a); text-decoration-color: color-mix(in srgb, var(--accent-a) 35%, transparent); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--accent-a); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-a); outline-offset: 2px; border-radius: 2px; }
+
+  .wrap {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+
+  h1, h2, h3 { text-wrap: balance; font-weight: 600; color: var(--ink); }
+
+  /* ---------- masthead ---------- */
+  .eyebrow {
+    font-family: var(--font-display);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted-2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 7px; height: 7px;
+    border-radius: 1px;
+    background: var(--accent-a);
+    display: inline-block;
+    transform: rotate(45deg);
+  }
+
+  .masthead h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2.6rem, 6vw, 3.6rem);
+    letter-spacing: -0.01em;
+    margin: 14px 0 6px;
+    line-height: 1;
+  }
+  .masthead .tagline {
+    font-size: 1.08rem;
+    color: var(--ink-soft);
+    max-width: 58ch;
+    margin: 0 0 26px;
+  }
+
+  .status-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+  .pill {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    color: var(--muted);
+    background: var(--card);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .pill.live { color: var(--accent-ok); border-color: color-mix(in srgb, var(--accent-ok) 40%, var(--line-strong)); background: var(--accent-ok-soft); }
+  .pill.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-ok) 25%, transparent); }
+
+  .link-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-display);
+    font-size: 13.5px;
+  }
+  .link-row a { color: var(--ink-soft); font-weight: 500; }
+  .link-row a:hover { color: var(--accent-a); }
+  .link-row span { color: var(--muted-2); }
+
+  /* ---------- sections ---------- */
+  section { margin-top: 68px; }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 6px;
+  }
+  .section-num {
+    font-family: var(--font-display);
+    font-size: 13px;
+    color: var(--muted-2);
+    letter-spacing: .04em;
+  }
+  h2 {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .section-intro {
+    color: var(--ink-soft);
+    max-width: 66ch;
+    margin: 14px 0 0;
+  }
+  .section-intro + .section-intro { margin-top: 10px; }
+
+  /* ---------- timeline ---------- */
+  .timeline { margin-top: 30px; }
+  .tl-item {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: 18px;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  .tl-item:last-child { border-bottom: 1px solid var(--line); }
+  .tl-num {
+    font-family: var(--font-display);
+    font-size: 13px;
+    color: var(--accent-a);
+    font-weight: 600;
+    padding-top: 2px;
+  }
+  .tl-title {
+    font-weight: 600;
+    margin: 0 0 4px;
+    font-size: 1.02rem;
+  }
+  .tl-body { color: var(--muted); margin: 0; font-size: .96rem; max-width: 62ch; }
+  .tl-tag {
+    font-family: var(--font-display);
+    font-size: 11px;
+    color: var(--accent-a);
+    background: var(--accent-a-soft);
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-left: 8px;
+    vertical-align: 1px;
+    white-space: nowrap;
+  }
+
+  /* ---------- stat strip ---------- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 30px;
+  }
+  .stat {
+    background: var(--card);
+    padding: 18px 18px 16px;
+  }
+  .stat .n {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .stat .l {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* ---------- diagram plate ---------- */
+  .plate {
+    margin-top: 28px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--diagram-paper);
+    padding: 6px;
+    overflow-x: auto;
+  }
+  .plate svg { display: block; width: 100%; height: auto; min-width: 640px; }
+  .caption {
+    font-size: .92rem;
+    color: var(--muted);
+    margin-top: 12px;
+    max-width: 66ch;
+  }
+  .caption strong { color: var(--ink-soft); font-weight: 600; }
+  .legend {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    font-family: var(--font-display);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  /* ---------- table list ---------- */
+  .schema-list { margin-top: 24px; display: flex; flex-direction: column; gap: 0; }
+  .schema-row {
+    display: grid;
+    grid-template-columns: 190px 1fr;
+    gap: 16px;
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+    font-size: .93rem;
+  }
+  .schema-row:last-child { border-bottom: 1px solid var(--line); }
+  .schema-row code {
+    font-family: var(--font-display);
+    font-size: 12.5px;
+    color: var(--accent-a);
+    font-weight: 600;
+  }
+  .schema-row p { margin: 0; color: var(--muted); }
+  .schema-row .new-tag {
+    font-family: var(--font-display);
+    font-size: 10px;
+    color: var(--accent-ok);
+    background: var(--accent-ok-soft);
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+  }
+
+  /* ---------- checklist / security ---------- */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 26px;
+  }
+  .check-card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 18px;
+    background: var(--card);
+  }
+  .check-card h3 {
+    font-family: var(--font-display);
+    font-size: .82rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted-2);
+    margin: 0 0 10px;
+    font-weight: 500;
+  }
+  .check-card ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .check-card li { font-size: .92rem; color: var(--ink-soft); padding-left: 18px; position: relative; }
+  .check-card li::before {
+    content: "";
+    position: absolute; left: 0; top: 7px;
+    width: 7px; height: 7px;
+    background: var(--accent-ok);
+    border-radius: 50%;
+  }
+
+  @media (max-width: 620px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .schema-row { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- footer ---------- */
+  footer {
+    margin-top: 88px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: .85rem;
+    color: var(--muted-2);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-family: var(--font-display);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .fade-in { animation: fade-in .5s ease-out both; }
+    @keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead fade-in">
+    <div class="eyebrow">Resumen de entrega técnica</div>
+    <h1>GEEST</h1>
+    <p class="tagline">API de gestión de tareas construida para demostrar dos garantías difíciles de lograr bien: que una tarea nunca se archive dos veces y que ningún request duplicado produzca efectos duplicados.</p>
+
+    <div class="status-row">
+      <span class="pill live">En producción</span>
+      <span class="pill">22 / 22 tests automatizados</span>
+      <span class="pill">13 / 13 verificación en vivo</span>
+      <span class="pill">TypeScript · Fastify · PostgreSQL</span>
+    </div>
+
+    <div class="link-row">
+      <a href="https://geest.spreadmonitorvenezuela.com" target="_blank" rel="noopener">API en producción</a>
+      <a href="https://geest.spreadmonitorvenezuela.com/docs" target="_blank" rel="noopener">Consola Swagger</a>
+      <a href="https://geest.spreadmonitorvenezuela.com/docs/scalar" target="_blank" rel="noopener">Consola Scalar</a>
+      <a href="https://github.com/hectordav/geest_test" target="_blank" rel="noopener">Repositorio</a>
+    </div>
+  </div>
+
+  <section>
+    <div class="section-head"><span class="section-num">01</span><h2>Qué se construyó</h2></div>
+    <p class="section-intro">Los usuarios asignan tareas a uno o varios compañeros. Cada quien marca su parte como terminada, y cuando <strong>todos</strong> terminaron, la tarea se archiva sola y avisa a un sistema externo. Lo simple de describir es lo difícil de garantizar: si dos personas terminan al mismo tiempo, ¿qué impide que la tarea se archive dos veces y se manden dos avisos? Si un cliente reintenta un request por timeout de red, ¿qué impide que se cree el mismo usuario dos veces?</p>
+    <p class="section-intro">Esas dos preguntas son el proyecto. El resto — endpoints, validaciones, documentación — es la superficie sobre la que esas garantías se apoyan.</p>
+
+    <div class="stats">
+      <div class="stat"><div class="n">9</div><div class="l">endpoints de dominio</div></div>
+      <div class="stat"><div class="n">6</div><div class="l">tablas versionadas</div></div>
+      <div class="stat"><div class="n">22</div><div class="l">tests automatizados</div></div>
+      <div class="stat"><div class="n">0</div><div class="l">archivados duplicados posibles</div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><span class="section-num">02</span><h2>Cronología de la entrega</h2></div>
+    <p class="section-intro">Se construyó en bloques verificados uno a la vez — nunca se avanzó al siguiente sin que el anterior quedara probado.</p>
+
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-num">01</div>
+        <div>
+          <p class="tl-title">Esqueleto y capa de datos</p>
+          <p class="tl-body">Fastify, conexión a PostgreSQL, migraciones versionadas y manejo de errores centralizado. SQL escrito a mano — sin ORM — porque las garantías de más adelante dependen de cláusulas concretas (<code>FOR UPDATE</code>, <code>ON CONFLICT</code>) que un ORM esconde.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-num">02</div>
+        <div>
+          <p class="tl-title">Endpoints del dominio</p>
+          <p class="tl-body">Usuarios, tareas, asignaciones y el archivado transaccional — la lógica de "¿queda alguien pendiente?" resuelta con un solo bloqueo de fila, no con lecturas separadas que podrían pisarse.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-num">03</div>
+        <div>
+          <p class="tl-title">Confiabilidad<span class="tl-tag">idempotencia</span></p>
+          <p class="tl-body">Cada operación que modifica datos acepta una clave de idempotencia: repetirla con el mismo contenido devuelve la misma respuesta sin repetir el efecto. Reutilizarla con contenido distinto se rechaza explícitamente.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-num">04</div>
+        <div>
+          <p class="tl-title">Outbox transaccional<span class="tl-tag">mejora extra</span></p>
+          <p class="tl-body">El aviso al sistema externo se compromete en la misma transacción que archiva la tarea. Si el proceso muere justo después, el aviso no se pierde: sigue pendiente en la base y un worker lo retoma.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-num">05</div>
+        <div>
+          <p class="tl-title">Suite de pruebas y verificación en vivo</p>
+          <p class="tl-body">22 tests automatizados contra una base de datos real (sin mocks), más un script de verificación que ejercita el sistema en producción: 12 usuarios completando en paralelo, reintentos de notificación, conflictos de idempotencia.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-num">06</div>
+        <div>
+          <p class="tl-title">Consolas interactivas</p>
+          <p class="tl-body">Documentación que se prueba, no solo se lee: cualquiera con el enlace puede ejecutar cada endpoint contra la API real desde el navegador, sin instalar nada.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-num">07</div>
+        <div>
+          <p class="tl-title">Despliegue en producción</p>
+          <p class="tl-body">Servidor propio, no un servicio gestionado de terceros: proceso aislado, base de datos propia, certificado TLS y varias capas de contención para que un fallo no se propague a otros sistemas del mismo servidor.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><span class="section-num">03</span><h2>El modelo de datos</h2></div>
+    <p class="section-intro">Seis tablas. La pieza que hace todo lo demás posible es <code style="font-family:var(--font-display);color:var(--accent-a)">task_assignments</code>: guarda quién debe completar qué, y una tarea se archiva exactamente cuando ya no queda ninguna fila suya sin completar.</p>
+
+    <div class="plate">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 790" width="1240" height="790" font-family="Inter,Helvetica,Arial,sans-serif">
+<rect width="1240" height="790" fill="#ffffff"/>
+<text x="40" y="42" font-size="20" font-weight="700" fill="#0f172a">Reto GEEST — Modelo de datos (PostgreSQL)</text>
+<text x="40" y="63" font-size="12" fill="#475569">NN = NOT NULL · task_status = ENUM('open','archived') · Crow's foot: || = uno, &#8250;&#8249; = muchos</text>
+<path d="M400,210 H420 V411 H428" stroke="#475569" stroke-width="1.6" fill="none"/>
+<line x1="416" y1="202" x2="416" y2="218" stroke="#475569" stroke-width="2"/>
+<path d="M428,411 L439,403 M428,411 L439,411 M428,411 L439,419" stroke="#475569" stroke-width="1.6" fill="none"/>
+<path d="M840,231 H820 V390 H812" stroke="#475569" stroke-width="1.6" fill="none"/>
+<line x1="824" y1="223" x2="824" y2="239" stroke="#475569" stroke-width="2"/>
+<path d="M812,390 L801,382 M812,390 L801,390 M812,390 L801,398" stroke="#475569" stroke-width="1.6" fill="none"/>
+<path d="M960,271 V456" stroke="#475569" stroke-width="1.6" fill="none"/>
+<line x1="952" y1="287" x2="968" y2="287" stroke="#475569" stroke-width="2"/>
+<path d="M960,468 L952,457 M960,468 L960,457 M960,468 L968,457" stroke="#475569" stroke-width="1.6" fill="none"/>
+<rect x="40" y="90" width="360" height="160" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M40,124 v-27 a7,7 0 0 1 7,-7 h346 a7,7 0 0 1 7,7 v27 z" fill="#1f2937"/>
+<text x="50" y="112" font-family="Inter,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#ffffff">users</text>
+<text x="50" y="138.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#b45309">PK</text>
+<text x="76" y="138.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">id</text>
+<text x="390" y="138.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT IDENTITY</text>
+<rect x="41" y="145" width="358" height="21" fill="#f8fafc"/>
+<text x="76" y="159.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">name</text>
+<text x="390" y="159.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">VARCHAR(120) NN</text>
+<text x="76" y="180.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">last_name</text>
+<text x="390" y="180.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">VARCHAR(120) NN</text>
+<rect x="41" y="187" width="358" height="21" fill="#f8fafc"/>
+<text x="50" y="201.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#7c3aed">UK</text>
+<text x="76" y="201.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">email</text>
+<text x="390" y="201.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">CITEXT NN</text>
+<text x="76" y="222.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">created_at</text>
+<text x="390" y="222.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
+<rect x="41" y="229" width="358" height="21" fill="#f8fafc"/>
+<text x="76" y="243.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">updated_at</text>
+<text x="390" y="243.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
+<rect x="840" y="90" width="360" height="181" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M840,124 v-27 a7,7 0 0 1 7,-7 h346 a7,7 0 0 1 7,7 v27 z" fill="#1f2937"/>
+<text x="850" y="112" font-family="Inter,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#ffffff">tasks</text>
+<text x="850" y="138.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#b45309">PK</text>
+<text x="876" y="138.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">id</text>
+<text x="1190" y="138.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT IDENTITY</text>
+<rect x="841" y="145" width="358" height="21" fill="#f8fafc"/>
+<text x="876" y="159.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">title</text>
+<text x="1190" y="159.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">VARCHAR(200) NN</text>
+<text x="876" y="180.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">description</text>
+<text x="1190" y="180.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TEXT NULL</text>
+<rect x="841" y="187" width="358" height="21" fill="#f8fafc"/>
+<text x="876" y="201.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">status</text>
+<text x="1190" y="201.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">task_status NN</text>
+<text x="876" y="222.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">archived_at</text>
+<text x="1190" y="222.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NULL</text>
+<rect x="841" y="229" width="358" height="21" fill="#f8fafc"/>
+<text x="876" y="243.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">created_at</text>
+<text x="1190" y="243.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
+<text x="876" y="264.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">updated_at</text>
+<text x="1190" y="264.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
+<rect x="440" y="330" width="360" height="160" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M440,364 v-27 a7,7 0 0 1 7,-7 h346 a7,7 0 0 1 7,7 v27 z" fill="#1f2937"/>
+<text x="450" y="352" font-family="Inter,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#ffffff">task_assignments</text>
+<text x="450" y="505" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#7c3aed">UNIQUE (task_id, user_id)</text>
+<text x="450" y="378.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#b45309">PK</text>
+<text x="476" y="378.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">id</text>
+<text x="790" y="378.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT IDENTITY</text>
+<rect x="441" y="385" width="358" height="21" fill="#f8fafc"/>
+<text x="450" y="399.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="476" y="399.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">task_id</text>
+<text x="790" y="399.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT NN</text>
+<text x="450" y="420.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="476" y="420.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">user_id</text>
+<text x="790" y="420.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT NN</text>
+<rect x="441" y="427" width="358" height="21" fill="#f8fafc"/>
+<text x="476" y="441.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">is_completed</text>
+<text x="790" y="441.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BOOLEAN NN</text>
+<text x="476" y="462.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">completed_at</text>
+<text x="790" y="462.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NULL</text>
+<rect x="441" y="469" width="358" height="21" fill="#f8fafc"/>
+<text x="476" y="483.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">assigned_at</text>
+<text x="790" y="483.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
+<rect x="800" y="470" width="400" height="223" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M800,504 v-27 a7,7 0 0 1 7,-7 h386 a7,7 0 0 1 7,7 v27 z" fill="#1f2937"/>
+<text x="810" y="492" font-family="Inter,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#ffffff">notification_attempts</text>
+<text x="810" y="708" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#7c3aed">UNIQUE (task_id, attempt_number)</text>
+<text x="810" y="518.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#b45309">PK</text>
+<text x="836" y="518.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">id</text>
+<text x="1190" y="518.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT IDENTITY</text>
+<rect x="801" y="525" width="398" height="21" fill="#f8fafc"/>
+<text x="810" y="539.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="836" y="539.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">task_id</text>
+<text x="1190" y="539.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT NN</text>
+<text x="836" y="560.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">attempt_number</text>
+<text x="1190" y="560.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">SMALLINT NN</text>
+<rect x="801" y="567" width="398" height="21" fill="#f8fafc"/>
+<text x="836" y="581.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">http_status</text>
+<text x="1190" y="581.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">SMALLINT NULL</text>
+<text x="836" y="602.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">succeeded</text>
+<text x="1190" y="602.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BOOLEAN NN</text>
+<rect x="801" y="609" width="398" height="21" fill="#f8fafc"/>
+<text x="836" y="623.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">error_message</text>
+<text x="1190" y="623.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TEXT NULL</text>
+<text x="836" y="644.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">duration_ms</text>
+<text x="1190" y="644.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">INTEGER NULL</text>
+<rect x="801" y="651" width="398" height="21" fill="#f8fafc"/>
+<text x="836" y="665.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">request_body</text>
+<text x="1190" y="665.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">JSONB NN</text>
+<text x="836" y="686.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">attempted_at</text>
+<text x="1190" y="686.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
+<rect x="40" y="470" width="400" height="244" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M40,504 v-27 a7,7 0 0 1 7,-7 h386 a7,7 0 0 1 7,7 v27 z" fill="#1f2937"/>
+<text x="50" y="492" font-family="Inter,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#ffffff">idempotency_keys</text>
+<text x="50" y="729" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#7c3aed">UNIQUE (key, endpoint)</text>
+<text x="50" y="518.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#b45309">PK</text>
+<text x="76" y="518.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">id</text>
+<text x="430" y="518.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">BIGINT IDENTITY</text>
+<rect x="41" y="525" width="398" height="21" fill="#f8fafc"/>
+<text x="50" y="539.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#7c3aed">UK</text>
+<text x="76" y="539.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">idempotency_key</text>
+<text x="430" y="539.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">VARCHAR(255) NN</text>
+<text x="50" y="560.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#7c3aed">UK</text>
+<text x="76" y="560.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">endpoint</text>
+<text x="430" y="560.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">VARCHAR(255) NN</text>
+<rect x="41" y="567" width="398" height="21" fill="#f8fafc"/>
+<text x="76" y="581.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">request_hash</text>
+<text x="430" y="581.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">CHAR(64) NN</text>
+<text x="76" y="602.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">state</text>
+<text x="430" y="602.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">VARCHAR(16) NN</text>
+<rect x="41" y="609" width="398" height="21" fill="#f8fafc"/>
+<text x="76" y="623.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">response_status</text>
+<text x="430" y="623.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">SMALLINT NULL</text>
+<text x="76" y="644.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">response_body</text>
+<text x="430" y="644.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">JSONB NULL</text>
+<rect x="41" y="651" width="398" height="21" fill="#f8fafc"/>
+<text x="76" y="665.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">created_at</text>
+<text x="430" y="665.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
+<rect x="41" y="693" width="398" height="21" fill="#f8fafc"/>
+<text x="76" y="707.5" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#0f172a">expires_at</text>
+<text x="430" y="707.5" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#64748b">TIMESTAMPTZ NN</text>
+<rect x="397.0" y="288" width="46.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="420" y="300" text-anchor="middle" font-size="10.5" fill="#475569">1 : N</text>
+<rect x="797.0" y="288" width="46.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="820" y="300" text-anchor="middle" font-size="10.5" fill="#475569">1 : N</text>
+<rect x="992.0" y="362.5" width="46.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="1015" y="374.5" text-anchor="middle" font-size="10.5" fill="#475569">1 : N</text>
+<text x="445" y="536" font-size="11.5" fill="#475569">task_assignments modela la relación N:M users↔tasks y</text>
+<text x="445" y="554" font-size="11.5" fill="#475569">guarda el estado de cada participación individual.</text>
+<text x="445" y="582" font-size="11.5" fill="#475569">Una tarea pasa a 'archived' cuando ya no queda ninguna</text>
+<text x="445" y="600" font-size="11.5" fill="#475569">fila con is_completed = false para ese task_id.</text>
+<text x="445" y="628" font-size="11.5" fill="#475569">idempotency_keys no tiene FKs: es infraestructura</text>
+<text x="445" y="646" font-size="11.5" fill="#475569">transversal a todos los POST (clave+endpoint+hash).</text>
+</svg>
+    </div>
+    <p class="caption">Diagrama entidad-relación tal como se entregó al inicio del proyecto. La tabla <code style="font-family:var(--font-display)">notification_outbox</code> (punto 04 de la cronología) se añadió después en una migración independiente — no se modificó el esquema original, se extendió.</p>
+
+    <div class="schema-list">
+      <div class="schema-row"><code>users</code><p>Email único e insensible a mayúsculas — dos formas de escribir el mismo correo son la misma cuenta.</p></div>
+      <div class="schema-row"><code>tasks</code><p>Estado <code style="font-family:inherit">open</code> / <code style="font-family:inherit">archived</code>. Nunca puede quedar archivada sin fecha de archivado, ni con fecha sin estar archivada.</p></div>
+      <div class="schema-row"><code>task_assignments</code><p>Quién quedó asignado a qué, y si ya completó su parte. Un mismo usuario no puede quedar asignado dos veces a la misma tarea.</p></div>
+      <div class="schema-row"><code>idempotency_keys</code><p>El árbitro de las claves de idempotencia — decide qué request se ejecuta y cuáles reciben la respuesta ya calculada.</p></div>
+      <div class="schema-row"><code>notification_attempts</code><p>Bitácora de cada intento de aviso al sistema externo: cuándo, con qué resultado, cuánto tardó.</p></div>
+      <div class="schema-row"><code>notification_outbox<span class="new-tag">añadida</span></code><p>El compromiso durable de "hay que avisar" — sobrevive a un reinicio del servidor.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><span class="section-num">04</span><h2>Cómo se resuelve la concurrencia</h2></div>
+    <p class="section-intro">El escenario que de verdad pone a prueba el sistema: dos personas, en la misma tarea, completan su parte en el mismo instante — y esa es justo la última parte pendiente. ¿Quién archiva? ¿Se manda un aviso o dos?</p>
+
+    <div class="plate">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 1210" width="1320" height="1210" font-family="Inter,Helvetica,Arial,sans-serif">
+<rect width="1320" height="1210" fill="#ffffff"/>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0369a1"/></marker><marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#047857"/></marker></defs>
+<text x="40" y="42" font-size="20" font-weight="700" fill="#0f172a">Reto GEEST — Dos usuarios completan la última parte a la vez</text>
+<text x="40" y="64" font-size="12" fill="#64748b">Resultado garantizado: la tarea se archiva exactamente una vez y el webhook se envía exactamente una vez.</text>
+<text x="40" y="82" font-size="12" fill="#64748b">Azul = transacción de A · Rojo = transacción de B · Verde = entrega efectiva</text>
+<rect x="18" y="84" width="144" height="28" rx="6" fill="#0f172a"/><text x="90" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">Cliente A</text><line x1="90" y1="118" x2="90" y2="1140" stroke="#64748b" stroke-width="1" stroke-dasharray="4 5"/>
+<rect x="178" y="84" width="144" height="28" rx="6" fill="#0f172a"/><text x="250" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">Cliente B</text><line x1="250" y1="118" x2="250" y2="1140" stroke="#64748b" stroke-width="1" stroke-dasharray="4 5"/>
+<rect x="368" y="84" width="144" height="28" rx="6" fill="#0f172a"/><text x="440" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">API</text><line x1="440" y1="118" x2="440" y2="1140" stroke="#64748b" stroke-width="1" stroke-dasharray="4 5"/>
+<rect x="618" y="84" width="144" height="28" rx="6" fill="#0f172a"/><text x="690" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">PostgreSQL</text><line x1="690" y1="118" x2="690" y2="1140" stroke="#64748b" stroke-width="1" stroke-dasharray="4 5"/>
+<rect x="878" y="84" width="144" height="28" rx="6" fill="#0f172a"/><text x="950" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">Worker outbox</text><line x1="950" y1="118" x2="950" y2="1140" stroke="#64748b" stroke-width="1" stroke-dasharray="4 5"/>
+<rect x="1138" y="84" width="144" height="28" rx="6" fill="#0f172a"/><text x="1210" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">NOTIFY_URL</text><line x1="1210" y1="118" x2="1210" y2="1140" stroke="#64748b" stroke-width="1" stroke-dasharray="4 5"/>
+<line x1="90" y1="142" x2="440" y2="142" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arA)"/>
+<text x="265.0" y="135" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">POST /tasks/7/complete  {userId: 1}</text>
+<line x1="250" y1="188" x2="440" y2="188" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arB)"/>
+<text x="345.0" y="181" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">POST /tasks/7/complete  {userId: 2}</text>
+<text x="345.0" y="202" text-anchor="middle" font-size="10.5" fill="#64748b">llega en el mismo milisegundo</text>
+<line x1="440" y1="234" x2="690" y2="234" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arA)"/>
+<text x="565.0" y="227" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">BEGIN · SELECT tasks WHERE id=7 FOR UPDATE</text>
+<text x="565.0" y="248" text-anchor="middle" font-size="10.5" fill="#64748b">A toma el lock de la fila</text>
+<line x1="440" y1="280" x2="690" y2="280" stroke="#b91c1c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arB)"/>
+<text x="565.0" y="273" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">BEGIN · SELECT tasks WHERE id=7 FOR UPDATE</text>
+<text x="565.0" y="294" text-anchor="middle" font-size="10.5" fill="#64748b">B queda en espera — no lee estado sucio</text>
+<rect x="430" y="310" width="520" height="26" rx="5" fill="#fffbeb" stroke="#b45309" stroke-width="1"/>
+<text x="690.0" y="327" text-anchor="middle" font-size="11" fill="#b45309">El lock de fila serializa la sección crítica. No hay lectura-decisión-escritura fuera de él.</text>
+<line x1="440" y1="372" x2="690" y2="372" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arA)"/>
+<text x="565.0" y="365" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">UPDATE task_assignments SET is_completed=true (user 1)</text>
+<line x1="440" y1="418" x2="690" y2="418" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arA)"/>
+<text x="565.0" y="411" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">UPDATE tasks ... WHERE status='open' AND NOT EXISTS(pendientes)</text>
+<text x="565.0" y="432" text-anchor="middle" font-size="10.5" fill="#64748b">0 filas: el usuario 2 sigue pendiente → A no archiva</text>
+<line x1="440" y1="464" x2="690" y2="464" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arA)"/>
+<text x="565.0" y="457" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">COMMIT  (libera el lock)</text>
+<line x1="440" y1="510" x2="90" y2="510" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arA)"/>
+<text x="265.0" y="503" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">200 OK  { completed: true, taskStatus: 'open' }</text>
+<line x1="440" y1="572.0999999999999" x2="690" y2="572.0999999999999" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arB)"/>
+<text x="565.0" y="565.0999999999999" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">UPDATE task_assignments SET is_completed=true (user 2)</text>
+<text x="565.0" y="586.0999999999999" text-anchor="middle" font-size="10.5" fill="#64748b">B despierta y relee el estado ya comprometido por A</text>
+<line x1="440" y1="618.0999999999999" x2="690" y2="618.0999999999999" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arB)"/>
+<text x="565.0" y="611.0999999999999" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">UPDATE tasks ... WHERE status='open' AND NOT EXISTS(pendientes)</text>
+<text x="565.0" y="632.0999999999999" text-anchor="middle" font-size="10.5" fill="#64748b">1 fila: B es el único que archiva</text>
+<line x1="440" y1="664.1" x2="690" y2="664.1" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arB)"/>
+<text x="565.0" y="657.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">INSERT notification_outbox  (misma transacción)</text>
+<text x="565.0" y="678.1" text-anchor="middle" font-size="10.5" fill="#64748b">UNIQUE(task_id) impide un segundo encolado</text>
+<line x1="440" y1="710.1" x2="690" y2="710.1" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arB)"/>
+<text x="565.0" y="703.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">COMMIT</text>
+<line x1="440" y1="756.1" x2="250" y2="756.1" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arB)"/>
+<text x="345.0" y="749.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">200 OK  { completed: true, taskStatus: 'archived' }</text>
+<rect x="60" y="786.1" width="640" height="26" rx="5" fill="#fffbeb" stroke="#047857" stroke-width="1"/>
+<text x="380.0" y="803.1" text-anchor="middle" font-size="11" fill="#047857">Ningún envío HTTP ocurre con un lock tomado: el webhook sale después del COMMIT.</text>
+<line x1="950" y1="848.1" x2="690" y2="848.1" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="820.0" y="841.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">SELECT ... FOR UPDATE SKIP LOCKED LIMIT 10</text>
+<line x1="950" y1="894.1" x2="1210" y2="894.1" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="1080.0" y="887.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">POST { taskId, title, archivedAt }</text>
+<line x1="1210" y1="940.1" x2="950" y2="940.1" stroke="#b45309" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="1080.0" y="933.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b45309">503 Service Unavailable</text>
+<path d="M950,976.1 h44 v20 h-44" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1004" y="980.1" font-size="11.5" font-weight="600" fill="#64748b">INSERT notification_attempts #1</text>
+<text x="1004" y="996.1" font-size="10.5" fill="#64748b">http_status=503 · succeeded=false · backoff 1s</text>
+<line x1="950" y1="1032.1" x2="1210" y2="1032.1" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="1080.0" y="1025.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">POST { taskId, title, archivedAt }  (intento 2)</text>
+<line x1="1210" y1="1078.1" x2="950" y2="1078.1" stroke="#047857" stroke-width="1.8" marker-end="url(#arG)"/>
+<text x="1080.0" y="1071.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#047857">200 OK</text>
+<path d="M950,1114.1 h44 v20 h-44" stroke="#047857" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1004" y="1118.1" font-size="11.5" font-weight="600" fill="#047857">INSERT attempts #2 · outbox → 'delivered'</text>
+<text x="1004" y="1134.1" font-size="10.5" fill="#64748b">GET /tasks/7/notifications devuelve los 2 intentos</text>
+<text x="40" y="1178" font-size="11.5" fill="#64748b">Si el proceso muere en cualquier punto tras el COMMIT de B, la fila del outbox sigue en 'pending' y otro worker la retoma: el archivado y la promesa de notificar son atómicos entre sí.</text>
+</svg>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--accent-a)"></i>transacción de A</span>
+      <span><i style="background:var(--accent-b)"></i>transacción de B</span>
+      <span><i style="background:var(--accent-ok)"></i>entrega efectiva del aviso</span>
+    </div>
+    <p class="caption">
+      Ambos requests llegan casi al mismo tiempo, pero la base de datos los serializa: A toma un bloqueo sobre la fila de la tarea y B queda esperando, sin posibilidad de leer un estado a medio actualizar. Cuando A revisa "¿queda alguien pendiente?", la respuesta todavía es sí — B no ha completado su parte — así que A libera el bloqueo sin archivar. Recién entonces B continúa, ve que ya no queda nadie pendiente, y es quien archiva la tarea y encola el aviso, dentro de la misma transacción. El envío HTTP real ocurre después de confirmar esa transacción, nunca mientras el bloqueo sigue tomado. Si el aviso falla la primera vez, un proceso de reintentos lo vuelve a intentar y deja registro de cada intento — visible después en la propia API.
+    </p>
+  </section>
+
+  <section>
+    <div class="section-head"><span class="section-num">05</span><h2>Verificación</h2></div>
+    <p class="section-intro">No se verificó solo en el entorno de desarrollo: la misma batería de pruebas de concurrencia e idempotencia se corrió contra la API ya desplegada en producción.</p>
+    <div class="grid-2">
+      <div class="check-card">
+        <h3>Suite automatizada — 22 tests</h3>
+        <ul>
+          <li>Alta y validación de usuarios y tareas</li>
+          <li>Asignación sin duplicados, todo-o-nada</li>
+          <li>Archivado bajo dos completados simultáneos</li>
+          <li>Idempotencia secuencial, en paralelo y en conflicto</li>
+          <li>Reintentos de aviso ante fallos del sistema externo</li>
+        </ul>
+      </div>
+      <div class="check-card">
+        <h3>Verificación en vivo — 13/13</h3>
+        <ul>
+          <li>12 usuarios asignados y completando en paralelo</li>
+          <li>Exactamente una tarea archivada, un solo aviso</li>
+          <li>Reasignar no duplica la relación</li>
+          <li>5 requests idénticos en paralelo → un solo efecto</li>
+          <li>Catálogo completo de errores de negocio</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><span class="section-num">06</span><h2>Seguridad y despliegue</h2></div>
+    <p class="section-intro">Desplegado en infraestructura propia, no en un servicio gestionado de terceros, junto a otros sistemas ya en producción — sin afectar ninguno de ellos.</p>
+    <div class="grid-2">
+      <div class="check-card">
+        <h3>Aislamiento</h3>
+        <ul>
+          <li>Proceso sin privilegios, sandbox a nivel de sistema operativo</li>
+          <li>Base de datos propia, credenciales dedicadas</li>
+          <li>Nunca expuesto directamente — solo accesible vía el proxy</li>
+        </ul>
+      </div>
+      <div class="check-card">
+        <h3>Perímetro</h3>
+        <ul>
+          <li>HTTPS con certificado válido, renovación automática</li>
+          <li>Límite de tasa de requests por dirección IP</li>
+          <li>Cabeceras de seguridad estándar en todas las respuestas</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>GEEST — reto técnico</span>
+    <span>geest.spreadmonitorvenezuela.com</span>
+  </footer>
+
+</div>
+</body>
+</html>
