@@ -16,6 +16,16 @@ Sirven exactamente para lo que pide un evaluador: entrar a la URL pública, eleg
 rellenar el body/params y mandar el request real — igual que Postman, pero sin salir del
 navegador ni compartir una colección aparte.
 
+## Resumen del proyecto (`/explain`)
+
+**https://geest.spreadmonitorvenezuela.com/explain** — página de una sola vista pensada para
+presentar el proyecto sin entrar al código: qué se construyó, el modelo de datos (con el
+diagrama entidad-relación) y cómo se resuelve la concurrencia (con el diagrama de secuencia de
+dos usuarios completando al mismo tiempo). Los diagramas se abren en grande con un clic. Sirve
+tanto de documentación para un cliente no técnico como de material de defensa en entrevista.
+Código fuente en [`explain/index.html`](explain/index.html), servido por la propia API en
+`GET /explain` (`src/explain.ts`).
+
 ## Stack
 
 Node.js 20+ · TypeScript (strict) · Fastify · PostgreSQL (driver `pg`, SQL a mano) · zod ·
