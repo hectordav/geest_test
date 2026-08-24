@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.test
+*.log
+.DS_Store
+
+# Material semilla / scratch, ya incorporado a src/, api/, scripts/ y docs/uml/
+mejoras/
+files.zip
+files (1).zip

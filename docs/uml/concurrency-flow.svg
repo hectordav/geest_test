@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 1210" width="1320" height="1210" font-family="Inter,Helvetica,Arial,sans-serif">
+<rect width="1320" height="1210" fill="#ffffff"/>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0369a1"/></marker><marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#047857"/></marker></defs>
+<text x="40" y="42" font-size="20" font-weight="700" fill="#0f172a">Reto GEEST — Dos usuarios completan la última parte a la vez</text>
+<text x="40" y="64" font-size="12" fill="#64748b">Resultado garantizado: la tarea se archiva exactamente una vez y el webhook se envía exactamente una vez.</text>
+<text x="40" y="82" font-size="12" fill="#64748b">Azul = transacción de A · Rojo = transacción de B · Verde = entrega efectiva</text>
+<rect x="18" y="84" width="144" height="28" rx="6" fill="#0f172a"/><text x="90" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">Cliente A</text><line x1="90" y1="118" x2="90" y2="1140" stroke="#64748b" stroke-width="1" stroke-dasharray="4 5"/>
+<rect x="178" y="84" width="144" height="28" rx="6" fill="#0f172a"/><text x="250" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">Cliente B</text><line x1="250" y1="118" x2="250" y2="1140" stroke="#64748b" stroke-width="1" stroke-dasharray="4 5"/>
+<rect x="368" y="84" width="144" height="28" rx="6" fill="#0f172a"/><text x="440" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">API</text><line x1="440" y1="118" x2="440" y2="1140" stroke="#64748b" stroke-width="1" stroke-dasharray="4 5"/>
+<rect x="618" y="84" width="144" height="28" rx="6" fill="#0f172a"/><text x="690" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">PostgreSQL</text><line x1="690" y1="118" x2="690" y2="1140" stroke="#64748b" stroke-width="1" stroke-dasharray="4 5"/>
+<rect x="878" y="84" width="144" height="28" rx="6" fill="#0f172a"/><text x="950" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">Worker outbox</text><line x1="950" y1="118" x2="950" y2="1140" stroke="#64748b" stroke-width="1" stroke-dasharray="4 5"/>
+<rect x="1138" y="84" width="144" height="28" rx="6" fill="#0f172a"/><text x="1210" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">NOTIFY_URL</text><line x1="1210" y1="118" x2="1210" y2="1140" stroke="#64748b" stroke-width="1" stroke-dasharray="4 5"/>
+<line x1="90" y1="142" x2="440" y2="142" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arA)"/>
+<text x="265.0" y="135" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">POST /tasks/7/complete  {userId: 1}</text>
+<line x1="250" y1="188" x2="440" y2="188" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arB)"/>
+<text x="345.0" y="181" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">POST /tasks/7/complete  {userId: 2}</text>
+<text x="345.0" y="202" text-anchor="middle" font-size="10.5" fill="#64748b">llega en el mismo milisegundo</text>
+<line x1="440" y1="234" x2="690" y2="234" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arA)"/>
+<text x="565.0" y="227" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">BEGIN · SELECT tasks WHERE id=7 FOR UPDATE</text>
+<text x="565.0" y="248" text-anchor="middle" font-size="10.5" fill="#64748b">A toma el lock de la fila</text>
+<line x1="440" y1="280" x2="690" y2="280" stroke="#b91c1c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arB)"/>
+<text x="565.0" y="273" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">BEGIN · SELECT tasks WHERE id=7 FOR UPDATE</text>
+<text x="565.0" y="294" text-anchor="middle" font-size="10.5" fill="#64748b">B queda en espera — no lee estado sucio</text>
+<rect x="430" y="310" width="520" height="26" rx="5" fill="#fffbeb" stroke="#b45309" stroke-width="1"/>
+<text x="690.0" y="327" text-anchor="middle" font-size="11" fill="#b45309">El lock de fila serializa la sección crítica. No hay lectura-decisión-escritura fuera de él.</text>
+<line x1="440" y1="372" x2="690" y2="372" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arA)"/>
+<text x="565.0" y="365" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">UPDATE task_assignments SET is_completed=true (user 1)</text>
+<line x1="440" y1="418" x2="690" y2="418" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arA)"/>
+<text x="565.0" y="411" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">UPDATE tasks ... WHERE status='open' AND NOT EXISTS(pendientes)</text>
+<text x="565.0" y="432" text-anchor="middle" font-size="10.5" fill="#64748b">0 filas: el usuario 2 sigue pendiente → A no archiva</text>
+<line x1="440" y1="464" x2="690" y2="464" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arA)"/>
+<text x="565.0" y="457" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">COMMIT  (libera el lock)</text>
+<line x1="440" y1="510" x2="90" y2="510" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arA)"/>
+<text x="265.0" y="503" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">200 OK  { completed: true, taskStatus: 'open' }</text>
+<line x1="440" y1="572.0999999999999" x2="690" y2="572.0999999999999" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arB)"/>
+<text x="565.0" y="565.0999999999999" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">UPDATE task_assignments SET is_completed=true (user 2)</text>
+<text x="565.0" y="586.0999999999999" text-anchor="middle" font-size="10.5" fill="#64748b">B despierta y relee el estado ya comprometido por A</text>
+<line x1="440" y1="618.0999999999999" x2="690" y2="618.0999999999999" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arB)"/>
+<text x="565.0" y="611.0999999999999" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">UPDATE tasks ... WHERE status='open' AND NOT EXISTS(pendientes)</text>
+<text x="565.0" y="632.0999999999999" text-anchor="middle" font-size="10.5" fill="#64748b">1 fila: B es el único que archiva</text>
+<line x1="440" y1="664.1" x2="690" y2="664.1" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arB)"/>
+<text x="565.0" y="657.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">INSERT notification_outbox  (misma transacción)</text>
+<text x="565.0" y="678.1" text-anchor="middle" font-size="10.5" fill="#64748b">UNIQUE(task_id) impide un segundo encolado</text>
+<line x1="440" y1="710.1" x2="690" y2="710.1" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arB)"/>
+<text x="565.0" y="703.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">COMMIT</text>
+<line x1="440" y1="756.1" x2="250" y2="756.1" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arB)"/>
+<text x="345.0" y="749.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b91c1c">200 OK  { completed: true, taskStatus: 'archived' }</text>
+<rect x="60" y="786.1" width="640" height="26" rx="5" fill="#fffbeb" stroke="#047857" stroke-width="1"/>
+<text x="380.0" y="803.1" text-anchor="middle" font-size="11" fill="#047857">Ningún envío HTTP ocurre con un lock tomado: el webhook sale después del COMMIT.</text>
+<line x1="950" y1="848.1" x2="690" y2="848.1" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="820.0" y="841.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">SELECT ... FOR UPDATE SKIP LOCKED LIMIT 10</text>
+<line x1="950" y1="894.1" x2="1210" y2="894.1" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="1080.0" y="887.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">POST { taskId, title, archivedAt }</text>
+<line x1="1210" y1="940.1" x2="950" y2="940.1" stroke="#b45309" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="1080.0" y="933.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b45309">503 Service Unavailable</text>
+<path d="M950,976.1 h44 v20 h-44" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1004" y="980.1" font-size="11.5" font-weight="600" fill="#64748b">INSERT notification_attempts #1</text>
+<text x="1004" y="996.1" font-size="10.5" fill="#64748b">http_status=503 · succeeded=false · backoff 1s</text>
+<line x1="950" y1="1032.1" x2="1210" y2="1032.1" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="1080.0" y="1025.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">POST { taskId, title, archivedAt }  (intento 2)</text>
+<line x1="1210" y1="1078.1" x2="950" y2="1078.1" stroke="#047857" stroke-width="1.8" marker-end="url(#arG)"/>
+<text x="1080.0" y="1071.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#047857">200 OK</text>
+<path d="M950,1114.1 h44 v20 h-44" stroke="#047857" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1004" y="1118.1" font-size="11.5" font-weight="600" fill="#047857">INSERT attempts #2 · outbox → 'delivered'</text>
+<text x="1004" y="1134.1" font-size="10.5" fill="#64748b">GET /tasks/7/notifications devuelve los 2 intentos</text>
+<text x="40" y="1178" font-size="11.5" fill="#64748b">Si el proceso muere en cualquier punto tras el COMMIT de B, la fila del outbox sigue en 'pending' y otro worker la retoma: el archivado y la promesa de notificar son atómicos entre sí.</text>
+</svg>

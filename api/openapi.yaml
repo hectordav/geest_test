@@ -1,0 +1,404 @@
+openapi: 3.1.0
+info:
+  title: GEEST — API de gestión de trabajo
+  version: 1.0.0
+  description: |
+    Tareas asignadas a varios usuarios. Cuando todos completan su parte, la tarea se archiva
+    automáticamente y se notifica a un sistema externo.
+
+    Todos los POST aceptan el header `Idempotency-Key`. Un reintento con la misma clave y el
+    mismo cuerpo devuelve la respuesta original sin volver a ejecutar la operación, y añade
+    el header `Idempotent-Replay: true`.
+servers:
+  - url: https://TODO.onrender.com
+    description: Producción
+  - url: http://localhost:3000
+    description: Local
+
+tags:
+  - name: users
+  - name: tasks
+  - name: notifications
+
+paths:
+  /health:
+    get:
+      tags: [tasks]
+      summary: Liveness + comprobación de conexión a la base de datos
+      responses:
+        "200":
+          description: Servicio y base de datos disponibles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: ok }
+                  db: { type: string, const: up }
+                  uptimeSeconds: { type: number }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /users:
+    post:
+      tags: [users]
+      summary: Registra un usuario
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, lastName, email]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120, examples: [Ada] }
+                lastName: { type: string, minLength: 1, maxLength: 120, examples: [Lovelace] }
+                email: { type: string, format: email, examples: [ada@example.com] }
+      responses:
+        "201":
+          description: Usuario creado
+          headers:
+            Idempotent-Replay: { $ref: "#/components/headers/IdempotentReplay" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409":
+          description: |
+            `EMAIL_ALREADY_EXISTS` o `IDEMPOTENCY_KEY_CONFLICT`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    get:
+      tags: [users]
+      summary: Lista usuarios con sus tareas pendientes
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: "#/components/schemas/User"
+                    - type: object
+                      properties:
+                        pendingTasks:
+                          type: array
+                          items: { $ref: "#/components/schemas/TaskSummary" }
+
+  /users/{idUser}/tasks:
+    get:
+      tags: [users]
+      summary: Tareas del usuario, indicando si completó su parte
+      parameters: [{ $ref: "#/components/parameters/IdUser" }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: "#/components/schemas/TaskSummary"
+                    - type: object
+                      required: [completedByUser]
+                      properties:
+                        completedByUser: { type: boolean }
+                        completedAt: { type: [string, "null"], format: date-time }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /tasks:
+    post:
+      tags: [tasks]
+      summary: Crea una tarea (estado inicial `open`)
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              additionalProperties: false
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                description: { type: [string, "null"] }
+      responses:
+        "201":
+          description: Tarea creada
+          headers:
+            Idempotent-Replay: { $ref: "#/components/headers/IdempotentReplay" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Task" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    get:
+      tags: [tasks]
+      summary: Lista tareas indicando qué usuarios completaron su parte
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [open, archived] }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Task" }
+        "400": { $ref: "#/components/responses/Error" }
+
+  /tasks/{idTask}:
+    get:
+      tags: [tasks]
+      summary: Detalle de la tarea con sus asignados
+      parameters: [{ $ref: "#/components/parameters/IdTask" }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Task" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /tasks/{idTask}/assign:
+    post:
+      tags: [tasks]
+      summary: Asigna usuarios a la tarea (operación atómica, sin duplicados)
+      parameters:
+        - { $ref: "#/components/parameters/IdTask" }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userIds]
+              additionalProperties: false
+              properties:
+                userIds:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Asignación aplicada
+          headers:
+            Idempotent-Replay: { $ref: "#/components/headers/IdempotentReplay" }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, examples: ["Usuarios asignados correctamente"] }
+                  assigned: { type: array, items: { type: integer } }
+                  alreadyAssigned:
+                    type: array
+                    items: { type: integer }
+                    description: Ya estaban asignados; no se duplicó la relación.
+        "400": { $ref: "#/components/responses/Error" }
+        "404":
+          description: "`TASK_NOT_FOUND` o `USER_NOT_FOUND` (no se asigna a nadie)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /tasks/{idTask}/complete:
+    post:
+      tags: [tasks]
+      summary: Marca como completada la parte del usuario
+      description: |
+        Si tras esta llamada no queda ninguna participación pendiente, la tarea pasa a
+        `archived` y se encola la notificación. Ambas cosas ocurren en la misma transacción,
+        de modo que el archivado y el envío del webhook suceden exactamente una vez aunque
+        dos usuarios completen simultáneamente.
+      parameters:
+        - { $ref: "#/components/parameters/IdTask" }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              additionalProperties: false
+              properties:
+                userId: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Parte completada
+          headers:
+            Idempotent-Replay: { $ref: "#/components/headers/IdempotentReplay" }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  taskStatus: { type: string, enum: [open, archived] }
+                  archived: { type: boolean }
+                  remaining:
+                    type: integer
+                    description: Participaciones pendientes tras esta llamada.
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: "`USER_NOT_ASSIGNED`, `TASK_ALREADY_ARCHIVED` o conflicto de idempotencia"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+  /tasks/{idTask}/notifications:
+    get:
+      tags: [notifications]
+      summary: Intentos de envío del webhook para esta tarea
+      parameters: [{ $ref: "#/components/parameters/IdTask" }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  taskId: { type: integer }
+                  status:
+                    type: string
+                    enum: [pending, delivered, failed, not_applicable]
+                    description: Estado del trabajo en el outbox.
+                  attempts:
+                    type: array
+                    items: { $ref: "#/components/schemas/NotificationAttempt" }
+        "404": { $ref: "#/components/responses/Error" }
+
+components:
+  parameters:
+    IdTask:
+      name: idTask
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    IdUser:
+      name: idUser
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        Clave única del cliente. Dos requests con la misma clave y el mismo cuerpo ejecutan la
+        operación una sola vez, incluso si llegan en paralelo. Misma clave con cuerpo distinto
+        devuelve `IDEMPOTENCY_KEY_CONFLICT`.
+      schema: { type: string, maxLength: 255, examples: ["7c9e6679-7425-40de-944b-e07fc1f90ae7"] }
+
+  headers:
+    IdempotentReplay:
+      description: Presente y `true` cuando la respuesta se replicó desde una ejecución previa.
+      schema: { type: boolean }
+
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - USER_NOT_FOUND
+                - TASK_NOT_FOUND
+                - USER_NOT_ASSIGNED
+                - TASK_ALREADY_ARCHIVED
+                - EMAIL_ALREADY_EXISTS
+                - IDEMPOTENCY_KEY_CONFLICT
+                - IDEMPOTENT_REQUEST_IN_PROGRESS
+                - INTERNAL_ERROR
+            message: { type: string }
+            details:
+              type: array
+              description: Detalle campo a campo en errores de validación.
+              items:
+                type: object
+                properties:
+                  field: { type: string }
+                  issue: { type: string }
+
+    User:
+      type: object
+      required: [id, name, lastName, email, createdAt]
+      properties:
+        id: { type: integer, examples: [1] }
+        name: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+        createdAt: { type: string, format: date-time }
+
+    TaskSummary:
+      type: object
+      required: [id, title, status]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        status: { type: string, enum: [open, archived] }
+
+    Assignee:
+      type: object
+      required: [userId, name, lastName, completed]
+      properties:
+        userId: { type: integer }
+        name: { type: string }
+        lastName: { type: string }
+        completed: { type: boolean }
+        completedAt: { type: [string, "null"], format: date-time }
+
+    Task:
+      type: object
+      required: [id, title, description, status, createdAt, assignees]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        description: { type: [string, "null"] }
+        status: { type: string, enum: [open, archived] }
+        createdAt: { type: string, format: date-time }
+        archivedAt: { type: [string, "null"], format: date-time }
+        assignees:
+          type: array
+          items: { $ref: "#/components/schemas/Assignee" }
+        pendingCount: { type: integer }
+
+    NotificationAttempt:
+      type: object
+      required: [attemptNumber, attemptedAt, succeeded]
+      properties:
+        attemptNumber: { type: integer, minimum: 1, maximum: 3 }
+        attemptedAt: { type: string, format: date-time }
+        httpStatus:
+          type: [integer, "null"]
+          description: NULL cuando no hubo respuesta (timeout o error de red).
+        succeeded: { type: boolean }
+        durationMs: { type: [integer, "null"] }
+        errorMessage: { type: [string, "null"] }

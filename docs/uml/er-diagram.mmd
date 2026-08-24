@@ -1,0 +1,57 @@
+erDiagram
+    USERS ||--o{ TASK_ASSIGNMENTS : "es asignado en"
+    TASKS ||--o{ TASK_ASSIGNMENTS : "tiene"
+    TASKS ||--o{ NOTIFICATION_ATTEMPTS : "genera"
+
+    USERS {
+        bigint      id           PK "IDENTITY"
+        varchar120  name         "NOT NULL"
+        varchar120  last_name    "NOT NULL"
+        citext      email        UK "NOT NULL, formato validado"
+        timestamptz created_at   "NOT NULL, default now()"
+        timestamptz updated_at   "NOT NULL, default now()"
+    }
+
+    TASKS {
+        bigint      id           PK "IDENTITY"
+        varchar200  title        "NOT NULL"
+        text        description  "NULL"
+        task_status status       "ENUM(open, archived), default open"
+        timestamptz archived_at  "NULL - no nulo si status=archived"
+        timestamptz created_at   "NOT NULL"
+        timestamptz updated_at   "NOT NULL"
+    }
+
+    TASK_ASSIGNMENTS {
+        bigint      id            PK "IDENTITY"
+        bigint      task_id       FK "NOT NULL, ON DELETE CASCADE"
+        bigint      user_id       FK "NOT NULL, ON DELETE RESTRICT"
+        boolean     is_completed  "NOT NULL, default false"
+        timestamptz completed_at  "NULL"
+        timestamptz assigned_at   "NOT NULL, default now()"
+    }
+
+    NOTIFICATION_ATTEMPTS {
+        bigint      id              PK "IDENTITY"
+        bigint      task_id         FK "NOT NULL, ON DELETE CASCADE"
+        smallint    attempt_number  "NOT NULL, 1..3, UNIQUE(task_id, attempt_number)"
+        smallint    http_status     "NULL si no hubo respuesta"
+        boolean     succeeded       "NOT NULL, default false"
+        text        error_message   "NULL"
+        integer     duration_ms     "NULL"
+        jsonb       request_body    "NOT NULL"
+        timestamptz attempted_at    "NOT NULL, default now()"
+    }
+
+    IDEMPOTENCY_KEYS {
+        bigint      id               PK "IDENTITY"
+        varchar255  idempotency_key  UK "UNIQUE(idempotency_key, endpoint)"
+        varchar255  endpoint         UK "ej. POST /tasks/42/complete"
+        char64      request_hash     "SHA-256 del body canonicalizado"
+        varchar16   state            "in_progress | completed"
+        smallint    response_status  "NULL hasta completar"
+        jsonb       response_body    "NULL hasta completar"
+        timestamptz created_at       "NOT NULL"
+        timestamptz completed_at     "NULL"
+        timestamptz expires_at       "NOT NULL, default now()+24h"
+    }

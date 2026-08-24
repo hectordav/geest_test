@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: geest-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: geest-db
+          property: connectionString
+      - key: NOTIFY_URL
+        sync: false
+      - key: PORT
+        value: 3000
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+
+databases:
+  - name: geest-db
+    plan: free
+    databaseName: geest
+    user: geest
