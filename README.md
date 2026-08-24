@@ -1,6 +1,6 @@
 # Reto GEEST — API de gestión de trabajo
 
-**API en producción:** pendiente de desplegar (ver sección Despliegue) · **Health check:** `/health`
+**API en producción:** https://geest.spreadmonitorvenezuela.com · **Health check:** https://geest.spreadmonitorvenezuela.com/health
 **Contrato:** [`api/openapi.yaml`](api/openapi.yaml) — fuente de verdad de rutas, campos y códigos de error.
 
 ## Consola interactiva ("probarlo como Postman" desde el navegador)
@@ -152,19 +152,21 @@ que ya existe y es transaccional con el dominio.
 
 ## Despliegue
 
-`Dockerfile` (multi-stage, compila TS y corre solo con deps de producción) y `render.yaml`
-listos y **verificados localmente**: la imagen se construyó con `docker build`, se arrancó
-contra un Postgres real, y se corrió `scripts/proof.sh` completo contra el contenedor (13/13).
+**Desplegado en producción:** https://geest.spreadmonitorvenezuela.com, en un servidor propio
+(Ubuntu 22.04 + nginx + systemd), no en un PaaS. La app corre como servicio systemd
+(`geest-backend.service`, usuario sin privilegios, hardening de sandboxing) escuchando solo en
+`127.0.0.1`; nginx es el único punto de entrada público, con TLS (Let's Encrypt), rate limiting
+y cabeceras de seguridad. Postgres corre en un contenedor Docker aislado, accesible solo desde
+localhost. Migraciones automáticas en cada arranque del servicio (`ExecStartPre` corre
+`dist/db/migrate.js` antes de `dist/server.js`), de forma idempotente.
 
-**No se desplegó a un proveedor real en esta sesión** — requiere crear/conectar una cuenta del
-proveedor con el repositorio Git, algo que no se hizo sin la intervención del desarrollador. Para
-desplegar en Render: conectar el repo, aplicar `render.yaml` como Blueprint, y fijar `NOTIFY_URL`
-(la única env var sin `sync: false` por defecto que hay que completar a mano). Las migraciones
-corren automáticamente al arrancar (`node dist/db/migrate.js && node dist/server.js`), de forma
-idempotente. Si el plan usado se duerme por inactividad, un ping periódico a `/health` (ej. un
-cron externo simple) mantiene el servicio despierto durante la ventana de evaluación.
+`Dockerfile` y `render.yaml` también están listos y **verificados** (build, arranque contra
+Postgres real y `scripts/proof.sh` completo contra el contenedor, 13/13) para quien prefiera
+desplegar en un PaaS tipo Render en vez del servidor propio: conectar el repo, aplicar
+`render.yaml` como Blueprint, y fijar `NOTIFY_URL` (la única env var sin `sync: false` por
+defecto que hay que completar a mano).
 
-Variables requeridas: `DATABASE_URL`, `NOTIFY_URL`, `PORT`, `NODE_ENV`, `LOG_LEVEL`.
+Variables requeridas: `DATABASE_URL`, `NOTIFY_URL`, `PORT`, `HOST`, `NODE_ENV`, `LOG_LEVEL`.
 
 ## Recortes por tiempo
 
